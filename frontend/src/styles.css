@@ -108,6 +108,7 @@ button:disabled { cursor: default; }
 .chart-reading { display: inline-flex; align-items: center; gap: 7px; border-radius: 10px; padding: 6px 9px; background: #f7f3ef; color: #635b56; font-size: 12px; }
 .chart-reading strong { color: #34302d; font-weight: 700; }
 .chart-grid { display: grid; grid-template: minmax(182px, 1fr) auto / auto minmax(0, 1fr); gap: 8px 9px; padding-top: 10px; }
+/* Center the five tick labels on their matching grid lines. */
 .chart-axis { display: flex; flex-direction: column; justify-content: space-between; transform: translateY(-7px); padding-bottom: 0; }
 .chart-axis span, .chart-dates { color: #706862; font-size: 11px; font-variant-numeric: tabular-nums; }
 .chart-axis span { text-align: right; line-height: 14px; }

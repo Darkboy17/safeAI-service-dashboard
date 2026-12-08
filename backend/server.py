@@ -1,45 +1,43 @@
-"""Run with python3 -m backend.server."""
+"""FastAPI routes for the service usage dashboard."""
 
 import argparse
-import json
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from .dashboard import Dashboard
 
+app = FastAPI(title="Service Pulse API", redirect_slashes=False)
+# Load and normalize the fixed snapshot once per server process.
+dashboard = Dashboard.from_file()
 
-def make_handler(dashboard):
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
-            target = urlsplit(self.path)
-            if target.path != "/api/dashboard":
-                self.respond(404, {"error": "Endpoint not found."})
-                return
-            try:
-                payload = dashboard.view(target.query)
-            except ValueError as error:
-                self.respond(400, {"error": str(error)})
-                return
-            self.respond(200, payload)
 
-        def respond(self, status, payload):
-            body = json.dumps(payload, allow_nan=False).encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
+@app.get(
+    "/api/dashboard",
+    responses={400: {"description": "Invalid filters"}},
+    openapi_extra={"parameters": [
+        {"name": "service", "in": "query", "schema": {"type": "string"}},
+        {"name": "start", "in": "query", "schema": {"type": "string", "format": "date"}},
+        {"name": "end", "in": "query", "schema": {"type": "string", "format": "date"}},
+    ]},
+)
+def get_dashboard(request: Request):
+    """Get totals, daily metrics, and service breakdowns for the selected filters."""
+    try:
+        # Validate the original query so repeated and unknown filters still return 400.
+        return dashboard.view(request.url.query)
+    except ValueError as error:
+        return JSONResponse(status_code=400, content={"error": str(error)})
 
-    return Handler
+
+@app.exception_handler(404)
+async def not_found(_request: Request, _error: Exception):
+    return JSONResponse(status_code=404, content={"error": "Endpoint not found."})
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Serve the usage dashboard API.")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(Dashboard.from_file())) as server:
-        print(f"Usage API listening on http://127.0.0.1:{args.port}", flush=True)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass
+    uvicorn.run(app, host="127.0.0.1", port=args.port)

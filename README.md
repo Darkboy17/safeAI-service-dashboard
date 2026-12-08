@@ -4,21 +4,34 @@ A morning dashboard for 30 days of service usage. It shows total requests, the s
 
 ## Run locally
 
-Requires Python 3.10+, Node.js 20.19+ or 22.12+ on the 22.x line, npm, and Make.
+Requires Python 3.10+ with venv, Node.js 20.19+ or 22.12+ on the 22.x line, npm, and Make.
 
 ```sh
 make dev
 ```
 
-Open http://127.0.0.1:5173. The command installs the locked frontend dependencies and starts both local servers. Use Ctrl+C to stop them.
+Open http://127.0.0.1:5173. The command sets up a Python virtual environment, installs backend and frontend dependencies, and starts both local servers. Use Ctrl+C to stop them.
 
 ## API and checks
 
-- `backend/` contains the Python standard-library API, the original JSON snapshot, and the data-handling tests.
+- `backend/` contains the FastAPI app, the original JSON snapshot, and the data-handling tests.
 - `frontend/` contains the React, TypeScript, and Tailwind interface. Vite proxies API requests locally.
 - `GET /api/dashboard` accepts optional `service`, `start`, and `end` query parameters. Dates are inclusive and use `YYYY-MM-DD`. The response contains the filter options, selected rollups, daily series, reliability comparison, and source-row details for data issues. For example, `/api/dashboard?service=search&start=2026-10-24&end=2026-10-30`.
 
+Interactive API docs are available at http://127.0.0.1:8000/docs.
+
 Run `make test` after installing dependencies to run the Python suite and build the frontend.
+
+## Production container
+
+Build and run the dashboard locally with Docker.
+
+```sh
+docker build -t service-pulse .
+docker run --rm --memory 128m -p 127.0.0.1:8000:8000 service-pulse
+```
+
+Open http://127.0.0.1:8000. The image serves the built frontend and the FastAPI endpoints from the same origin. On a host with an HTTPS reverse proxy, route the dashboard hostname to port `8000` on the container.
 
 ## How the data is handled
 

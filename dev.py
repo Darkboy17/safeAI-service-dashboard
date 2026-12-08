@@ -10,6 +10,7 @@ from time import sleep
 def stop(process):
     if process.poll() is not None:
         return
+    # Signal the process group so npm's child Vite server shuts down too.
     os.killpg(process.pid, signal.SIGTERM)
     try:
         process.wait(timeout=3)
